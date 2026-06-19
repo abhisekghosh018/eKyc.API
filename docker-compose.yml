@@ -1,0 +1,228 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    hostname: postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: eKycDb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin$
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d eKycDb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - ekyc-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    hostname: rabbitmq
+    restart: unless-stopped
+
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+    networks:
+      - ekyc-network
+
+  seq:
+    image: datalust/seq:latest
+    container_name: seq
+    restart: unless-stopped
+
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "True"
+
+    ports:
+      - "5341:80"
+
+    volumes:
+      - seq_data:/data
+
+    networks:
+      - ekyc-network
+
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin
+    restart: unless-stopped
+
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@ekyc.com
+      PGADMIN_DEFAULT_PASSWORD: admin123
+
+    ports:
+      - "5050:80"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+    networks:
+      - ekyc-network
+
+  api:
+    build:
+      context: ./eKyc.API
+      dockerfile: Dockerfile
+
+    container_name: ekyc-api
+    restart: unless-stopped
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      seq:
+        condition: service_started
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=eKycDb;Username=postgres;Password=admin$
+      RabbitMq__Host: rabbitmq
+      Seq__Url: http://seq
+
+    ports:
+      - "5000:8080"
+
+    networks:
+      - ekyc-network
+
+  worker:
+    build:
+      context: ../UserConsumer
+      dockerfile: Dockerfile
+
+    container_name: user-consumer
+    restart: on-failure:5
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+      rabbitmq:
+        condition: service_healthy
+
+      seq:
+        condition: service_started
+
+    environment:
+      RabbitMq__Host: rabbitmq
+      Seq__Url: http://seq
+
+    networks:
+      - ekyc-network
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  seq_data:
+  pgadmin_data:
+
+networks:
+  ekyc-network:
+    driver: bridge
+
+# services:
+#   postgres:
+#     image: postgres:16
+#     container_name: postgres
+#     environment:
+#       POSTGRES_DB: eKycDb
+#       POSTGRES_USER: postgres
+#       POSTGRES_PASSWORD: admin$
+#     ports:
+#       - "5432:5432"
+#     volumes:
+#       - postgres_data:/var/lib/postgresql/data
+
+#   rabbitmq:
+#     image: rabbitmq:3-management
+#     container_name: rabbitmq
+#     ports:
+#       - "5672:5672"
+#       - "15672:15672"
+
+#     volumes:
+#       - rabbitmq_data:/var/lib/rabbitmq
+
+#     healthcheck:
+#       test: ["CMD", "rabbitmq-diagnostics", "ping"]
+#       interval: 10s
+#       timeout: 5s
+#       retries: 5
+
+#   seq:
+#     image: datalust/seq:latest
+#     container_name: seq
+#     environment:
+#       ACCEPT_EULA: "Y"
+#       SEQ_FIRSTRUN_NOAUTHENTICATION: "True"
+#     ports:
+#       - "5341:80"
+
+#   api:
+#     build:
+#       context: ./eKyc.API
+#       dockerfile: Dockerfile
+#     container_name: ekyc-api
+#     depends_on:
+#       - postgres
+#       - rabbitmq
+#       - seq
+#     environment:
+#       ASPNETCORE_ENVIRONMENT: Development
+#       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=eKycDb;Username=postgres;Password=admin$
+#       RabbitMq__Host: rabbitmq
+#       Seq__Url: http://seq
+#     ports:
+#       - "5000:8080"
+
+#   worker:
+#     build:
+#       context: ../UserConsumer
+#       dockerfile: Dockerfile
+#     container_name: user-consumer
+#     depends_on:
+#       postgres:
+#         condition: service_started
+#       seq:
+#         condition: service_started
+#       rabbitmq:
+#         condition: service_healthy # Wait for rabbitmq to be ready
+#       #- seq
+#     environment:
+#       RabbitMq__Host: rabbitmq
+#       Seq__Url: http://seq
+#     restart: on-failure:5 # Keeps it retrying up to 5 times if it crashes
+
+# volumes:
+#   postgres_data:
+#   rabbitmq_data:

@@ -1,8 +1,8 @@
-﻿using eKyc.API.Common;
+﻿using Data.DbConfig;
+using Data.Entities;
+using eKyc.API.Common;
 using eKyc.API.CustomException;
-using eKyc.API.DbConfig;
 using eKyc.API.DTOs;
-using eKyc.API.Entities;
 using eKyc.API.Events;
 using eKyc.API.Interface;
 using eKyc.API.Publisher;

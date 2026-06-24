@@ -1,12 +1,11 @@
+using Data.DbConfig;
 using eKyc.API.AppService;
-using eKyc.API.DbConfig;
 using eKyc.API.Interface;
 using eKyc.API.Middleware;
 using eKyc.API.Publisher;
 using eKyc.API.RabbitMQConfig;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
-
 
 Log.Logger = new LoggerConfiguration()
     .Enrich.FromLogContext()

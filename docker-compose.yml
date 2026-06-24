@@ -89,8 +89,8 @@ services:
 
   api:
     build:
-      context: ./eKyc.API
-      dockerfile: Dockerfile
+      context: A:\KycApp\eKyc.API #. #./eKyc.API
+      dockerfile: eKyc.API/Dockerfile
 
     container_name: ekyc-api
     restart: unless-stopped

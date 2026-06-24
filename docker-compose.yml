@@ -117,8 +117,10 @@ services:
 
   worker:
     build:
-      context: ../UserConsumer
-      dockerfile: Dockerfile
+      # context: ../UserConsumer
+      # dockerfile: Dockerfile
+      context: ..
+      dockerfile: UserConsumer/Dockerfile
 
     container_name: user-consumer
     restart: on-failure:5
@@ -134,6 +136,8 @@ services:
         condition: service_started
 
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=eKycDb;Username=postgres;Password=admin$
       RabbitMq__Host: rabbitmq
       Seq__Url: http://seq
 

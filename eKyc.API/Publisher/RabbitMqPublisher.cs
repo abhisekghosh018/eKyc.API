@@ -21,6 +21,7 @@ namespace eKyc.API.Publisher
         public async Task Publish(UserCreatedEvent message)
         {
             await using var connection = await _rabbitMqConnection.GetConnectionAsync();
+
             await using var channel = await connection.CreateChannelAsync();
 
             var args = new Dictionary<string, object>
@@ -29,13 +30,20 @@ namespace eKyc.API.Publisher
                 { "x-dead-letter-routing-key", QueueNames.UserCreatedDLQ }
             };
 
+            var properties = new BasicProperties
+            {
+                Persistent = true,
+                Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds())
+            };
+
+
             // publish logic goes here (e.g. declare exchange/queue and basic publish using channel)
 
             await channel.QueueDeclareAsync(queue: QueueNames.UserCreated, durable: true, exclusive: false, autoDelete: false, arguments: args);
             var json = JsonSerializer.Serialize(message);
             var body = Encoding.UTF8.GetBytes(json);
 
-            await channel.BasicPublishAsync(exchange: "", routingKey: QueueNames.UserCreated, body: body);
+            await channel.BasicPublishAsync(exchange: "", routingKey: QueueNames.UserCreated, mandatory: true, basicProperties: properties, body: body);
         }
     }
 }

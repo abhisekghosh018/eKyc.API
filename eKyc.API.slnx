@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Solution Items/" />
   <Project Path="../UserConsumer/UserConsumer.csproj" Id="d0aa9623-1001-4a98-9bf4-5eb61eaa8b75" />
+  <Project Path="Data/Data.csproj" />
   <Project Path="eKyc.API/eKyc.API.csproj" />
 </Solution>

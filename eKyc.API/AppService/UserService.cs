@@ -27,14 +27,10 @@ namespace eKyc.API.AppService
         public async Task<Result<string>> CreateUser(UserRequestDto dto)
         {
 
-            if (dto == null)
-            {
-                //return await Task.FromResult(Result<string>.Failure("User data cannot be null."));
-                return Result<string>.Failure("User data cannot be null.");
-            }
-            Log.Information(
-                    "Creating user started with email: {Email}. CorrelationId should be attached automatically.",
-                    dto.Email);
+            if (dto == null) return Result<string>.Failure("User data cannot be null.");
+
+            Log.Information("Creating user started with email: {Email}. CorrelationId should be attached automatically.", dto.Email);
+
             var user = new User
             {
                 Id = Guid.NewGuid(),
@@ -51,6 +47,7 @@ namespace eKyc.API.AppService
             await _publisher.Publish(new UserCreatedEvent
             {
                 Id = user.Id,
+                MessageId = Guid.NewGuid(),
                 Name = user.FullName,
                 Email = user.Email,
                 CorrelationId = correlationId,
@@ -59,13 +56,9 @@ namespace eKyc.API.AppService
             });
 
             Log.Information("User {UserId} created successfully with email {Email}", user.Id, dto.Email);
+
             return await Task.FromResult(Result<string>.Success("User created successfully."));
 
-            //catch (Exception ex)
-            //{
-            //    _logger.LogError(ex, "An error occurred while creating user");
-            //    return Result<string>.Failure("Internal server error.");
-            //}
         }
 
         public async Task<Result<bool>> IsUserExist(string email)

@@ -31,6 +31,9 @@ namespace eKyc.API.RabbitMQConfig
                 var factory = new ConnectionFactory
                 {
                     HostName = _configuration["RabbitMQ:Host"],
+                    AutomaticRecoveryEnabled = true,
+                    NetworkRecoveryInterval = TimeSpan.FromSeconds(5),
+                    TopologyRecoveryEnabled = true
                 };
                 _connection = await factory.CreateConnectionAsync();
 
